@@ -3,7 +3,7 @@
 **Hackathon:** HSK Chain Horizon Hackathon (Seoul, DoraHacks) — Track 1: AI Agent Trading
 **Prize:** 12,000 USDT total (6,000 USDT per track; per track 1st 3,000 / 2nd 2,000 / 3rd 1,000 USDT)
 **Deadline:** Thu 3 Dec 2026, 13:00 KST (11:00 WIB)
-**Status:** ✅ LIVE on HSK testnet — vault deployed, 4 live trades, 1 guardrail block proven on-chain (27 Nov 2026). Demo script + dashboard done (Day 4). Remaining: GitHub push (needs aa's token), demo video recording, DoraHacks submit.
+**Status:** ✅ LIVE on HSK testnet — vault deployed, 4 live trades, 1 guardrail block proven on-chain (27 Nov 2026). Demo script + dashboard done (Day 4). Repo: https://github.com/anggapandawa/hsk-guardian (public, pushed 28 Nov 2026). Remaining: demo video recording, DoraHacks submit.
 
 ## What it is
 
