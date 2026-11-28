@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HSK Guardian — Live Vault Dashboard (HSK Chain Testnet)</title>
+<style>
+  :root { --bg:#0d1117; --card:#161b22; --line:#30363d; --text:#e6edf3; --muted:#8b949e;
+          --green:#3fb950; --red:#f85149; --amber:#d29922; --link:#58a6ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:18px; margin:28px 0 10px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  p.sub { color:var(--muted); margin:0 0 16px; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:13px; font-weight:600; }
+  .live { background:#12261a; color:var(--green); border:1px solid #1f6f3a; }
+  .snap { background:#2b2305; color:var(--amber); border:1px solid #7a5c00; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .card .value { font-size:22px; font-weight:700; margin-top:4px; word-break:break-all; }
+  .card .note { color:var(--muted); font-size:13px; margin-top:4px; }
+  .ok { color:var(--green); } .bad { color:var(--red); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  a { color:var(--link); text-decoration:none; word-break:break-all; }
+  a:hover { text-decoration:underline; }
+  code { background:#0d1117; border:1px solid var(--line); border-radius:4px; padding:1px 5px; font-size:13px; }
+  .mono { font-family:ui-monospace,Menlo,Consolas,monospace; }
+  ul { margin:8px 0; padding-left:20px; }
+  li { margin:4px 0; }
+  footer { color:var(--muted); font-size:13px; margin-top:32px; border-top:1px solid var(--line); padding-top:12px; }
+  .wrap { overflow-x:auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🛡️ HSK Guardian</h1>
+  <p class="sub">Guardrailed autonomous trading agent on HSKSwap — HSK Chain Horizon Hackathon,
+  Track 1: AI Agent Trading. Testnet only (chain 133). <span id="modeBadge" class="badge snap">SNAPSHOT — verified data</span></p>
+
+  <h2>Vault — live status</h2>
+  <div class="grid">
+    <div class="card"><div class="label">Vault value (USDT units)</div><div class="value" id="vaultValue">1,069</div><div class="note">Day-start value: 922 · net −2 across 4 trades (fees/slippage), after +150 USDT deposit</div></div>
+    <div class="card"><div class="label">WHSK balance</div><div class="value" id="whskBal">0.0092007</div><div class="note">raw 9200721582633539 (18 dec)</div></div>
+    <div class="card"><div class="label">MockUSDT balance</div><div class="value" id="usdtBal">359</div><div class="note">raw 359 (6 dec)</div></div>
+    <div class="card"><div class="label">Trading status</div><div class="value ok" id="paused">● NOT PAUSED</div><div class="note">keeper active · last trade <span id="lastTrade">27 Nov 2026 13:41:46 UTC</span></div></div>
+  </div>
+  <p style="margin-top:12px">
+    Vault: <a class="mono" href="https://testnet-explorer.hskchain.net/address/0x6202c8789D79A591670237f51AeB65CdCe55B626">0x6202c8789D79A591670237f51AeB65CdCe55B626</a><br>
+    Deploy tx: <a class="mono" href="https://testnet-explorer.hskchain.net/tx/0xbc15dc2b72a584640ddc9e69e85b756eec4c4960ddc4e09fdf7e872f3318fde9">0xbc15dc2b…fde9</a> ·
+    Keeper/owner: <code class="mono">0x22010f49a22dfA194FFb090688E89442A2E503c2</code><br>
+    Pool WHSK/MockUSDT (fee 3000): <a class="mono" href="https://testnet-explorer.hskchain.net/address/0xe0f494ef52eacebB42cDb11A03a2e9e43FBfDfAf">0xe0f494ef52eacebB42cDb11A03a2e9e43FBfDfAf</a> ·
+    mean tick <span id="meanTick">301934</span> · TWAP window 300s
+  </p>
+
+  <h2>Guardrails — enforced on-chain in AgentVault</h2>
+  <div class="grid">
+    <div class="card"><div class="label">Max trade size</div><div class="value">10%</div><div class="note">of vault value per trade · <code>maxTradeBps = 1000</code></div></div>
+    <div class="card"><div class="label">Max slippage</div><div class="value">5%</div><div class="note">vs 5-min TWAP quote · <code>maxSlippageBps = 500</code></div></div>
+    <div class="card"><div class="label">Max daily loss</div><div class="value">2%</div><div class="note">vs day-start value · <code>maxDailyLossBps = 200</code></div></div>
+    <div class="card"><div class="label">Cooldown</div><div class="value">5 min</div><div class="note">between trades · <code>cooldownSeconds = 300</code></div></div>
+  </div>
+  <p style="margin-top:12px">Allowlist: WHSK <code class="mono">0xCA8a…ebF6</code> + MockUSDT <code class="mono">0x721E…e4cf</code>, pool above only.
+  The vault swaps <strong>directly with the pool</strong> — the deployed HSKSwap SwapRouter02
+  (<code class="mono">0xa6914E66…</code>) has no V3 swap selectors in its bytecode, so it is unusable;
+  direct <code>pool.swap</code> is the canonical V3 pattern. Owner can <code>pause()</code> all trading instantly.</p>
+
+  <h2>Live trades — 4 executed through the vault (27 Nov 2026)</h2>
+  <div class="wrap"><table>
+    <tr><th>#</th><th>Signal</th><th>Trade</th><th>Tx (status / block)</th></tr>
+    <tr><td>1</td><td>PROBE_SELL</td><td>0.0009 WHSK → 69 USDT (TWAP 69, minOut 66)</td><td><a href="https://testnet-explorer.hskchain.net/tx/0x74227f76f8b3f518fe66c448a13a50ade819738230b264dfc05492af83964af0">0x74227f76…64af0</a><br>✅ success · block 36299592</td></tr>
+    <tr><td>2</td><td>SELL</td><td>0.000819 WHSK → 63 USDT (TWAP 63, minOut 60)</td><td><a href="https://testnet-explorer.hskchain.net/tx/0x6ff8ee926cf317ac45a09b4637eebdcd92c7e113d889194629477247e3f5abf7">0x6ff8ee92…5abf7</a><br>✅ success · block 36299748</td></tr>
+    <tr><td>3</td><td>BUY</td><td>38 USDT → 0.0004794 WHSK (TWAP 4.924e14, minOut 4.678e14)</td><td><a href="https://testnet-explorer.hskchain.net/tx/0x9766c6bdc99a3a30deef11f960d1e63e286a5df1862f8e38dffebb53572d6ede">0x9766c6bd…72d6ede</a><br>✅ success · block 36299969</td></tr>
+    <tr><td>4</td><td>BUY</td><td>35 USDT → 0.0004403 WHSK (TWAP 4.534e14, minOut 4.307e14)</td><td><a href="https://testnet-explorer.hskchain.net/tx/0xc49291e4804f9f4ce5697414f036934a5bcc213fdbcbdb479dc53f6a729ce3de">0xc49291e4…9ce3de</a><br>✅ success · block 36300125</td></tr>
+  </table></div>
+  <p>Strategy: mean-reversion — trade when spot deviates ≥5 ticks (0.05%) from the 30-min TWAP,
+  size 9% of the sold token's balance (under the 10% cap). After trade 4 the deviation decayed
+  to 0/−1 ticks, so the keeper correctly HOLDs. Full reasoning record: 22 cycles in
+  <code>keeper/logs/decisions.jsonl</code> (4 trades, cooldown skips, HOLDs).</p>
+
+  <h2>Guardrail proof — oversized trade REVERTED on-chain</h2>
+  <div class="card">
+    <div class="value bad">✕ TradeTooLarge — reverted</div>
+    <div class="note">Attempted 0.002 WHSK = 20% of vault, above the 10% cap.
+    Tx <a class="mono" href="https://testnet-explorer.hskchain.net/tx/0x65c0c28f7722df28bfc4356d01c375c1930610d474a49cd3e8464d9db9b21df9">0x65c0c28f…b21df9</a>,
+    block 36299535, status 0 (failed). Vault balances unchanged afterwards.</div>
+  </div>
+
+  <h2>Keeper — how it decides</h2>
+  <ul>
+    <li>Polls every 60s: pool <code>slot0</code> + 5-min TWAP + 30-min TWAP (<code>observe([1800,0])</code>), spot sanity-check via path-based QuoterV2.</li>
+    <li>Signal uses the <strong>30-min TWAP</strong>: the 5-min TWAP fully absorbs a trade within one 5-min cooldown, leaving no signal for the next cycle.</li>
+    <li>Tick convention (V3): price = 1.0001^tick = WHSK per USDT — a HIGHER tick means WHSK is CHEAPER. An early inversion bug sold the dip twice; it was found, fixed live, and the log preserves the full record. Cost: 1 USDT unit (922 → 921).</li>
+    <li>Buys lose a fixed ~0.000013 WHSK vs the TWAP quote (tick-crossing, not the 0.3% fee) — so buys must be ≥~25 USDT to clear the 5% slippage band. Vault was topped up +150 USDT instead of widening the band.</li>
+    <li>Tests: unit 13/13 PASS, fork 2/2 PASS (live trade on fork: 0.001 WHSK → 77 USDT, exactly the TWAP quote).</li>
+  </ul>
+
+  <h2>Links</h2>
+  <ul>
+    <li>Hackathon: <a href="https://dorahacks.io/hackathon/hskchainseoul/detail">DoraHacks — HSK Chain Horizon</a> · submit deadline <strong>Thu 3 Dec 2026, 13:00 KST (11:00 WIB)</strong></li>
+    <li>Explorer: <a href="https://testnet-explorer.hskchain.net">testnet-explorer.hskchain.net</a> · RPC: <code>https://testnet.hsk.xyz</code> (chain 133)</li>
+    <li>Repo: public GitHub link pending (push waits on aa's GitHub token) — code in <code>contracts/</code>, <code>keeper/</code>, <code>app/</code></li>
+  </ul>
+
+  <footer>
+    <span id="verifyNote">Snapshot verified on-chain via <code>cast</code> at block 36302518, 27 Nov 2026 ~22:05 WIB
+    (vaultValue 1069, 0.0092007 WHSK + 359 USDT, paused=false, caps 1000/500/200 bps, cooldown 300s).
+    This page tries to refresh live from the public RPC; if the RPC is unreachable it keeps showing this verified snapshot.</span>
+    <br>Testnet only — no real funds. HSK Guardian, HSK Chain Horizon Hackathon.
+  </footer>
+</main>
+<script>
+// Live refresh from the public HSK testnet RPC (no wallet, read-only eth_call).
+// If the RPC is unreachable (CORS/offline), the verified snapshot above stays.
+const RPC = "https://testnet.hsk.xyz";
+const VAULT = "0x6202c8789D79A591670237f51AeB65CdCe55B626";
+const WHSK  = "0xCA8aAceEC5Db1e91B9Ed3a344bA026c4a2B3ebF6";
+const USDT  = "0x721E7Fa9FB2446Be07AB4a708254f4adcb70e4cf";
+const BAL_OF = "0x70a082310000000000000000000000006202c8789d79a591670237f51aeb65cdce55b626";
+const CALLS = {
+  vaultValue:      [VAULT, "0x8c21c9e1"],
+  paused:          [VAULT, "0x5c975abb"],
+  maxTradeBps:     [VAULT, "0x4656988b"],
+  maxSlippageBps:  [VAULT, "0xc4aa7395"],
+  maxDailyLossBps: [VAULT, "0xa844e523"],
+  cooldownSeconds: [VAULT, "0xb8221bc4"],
+  dayStartValue:   [VAULT, "0xa2ceec41"],
+  lastTradeAt:     [VAULT, "0x74452ec3"],
+  meanTick:        [VAULT, "0x042ba85b"],
+  whskBal:         [WHSK,  BAL_OF],
+  usdtBal:         [USDT,  BAL_OF],
+};
+async function ethCall(to, data) {
+  const r = await fetch(RPC, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call",
+      params: [{ to, data }, "latest"] }) });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message);
+  return j.result;
+}
+function fmt(raw, dec) { // raw hex uint -> decimal string with `dec` decimals, trimmed
+  const v = BigInt(raw);
+  const d = 10n ** BigInt(dec);
+  const whole = v / d, frac = (v % d).toString().padStart(dec, "0").replace(/0+$/, "");
+  return frac ? whole + "." + frac : String(whole);
+}
+async function refresh() {
+  const out = {};
+  for (const [k, [to, data]] of Object.entries(CALLS)) out[k] = await ethCall(to, data);
+  document.getElementById("vaultValue").textContent = Number(BigInt(out.vaultValue)).toLocaleString("en-US");
+  document.getElementById("whskBal").textContent = fmt(out.whskBal, 18);
+  document.getElementById("usdtBal").textContent = Number(BigInt(out.usdtBal)).toLocaleString("en-US");
+  const paused = BigInt(out.paused) !== 0n;
+  const el = document.getElementById("paused");
+  el.textContent = paused ? "⏸ PAUSED" : "● NOT PAUSED";
+  el.className = "value " + (paused ? "bad" : "ok");
+  document.getElementById("lastTrade").textContent =
+    new Date(Number(BigInt(out.lastTradeAt)) * 1000).toISOString().replace("T", " ").slice(0, 19) + " UTC";
+  const tickRaw = BigInt(out.meanTick);
+  const tick = tickRaw >= (2n ** 255n) ? tickRaw - (2n ** 256n) : tickRaw;
+  document.getElementById("meanTick").textContent = tick.toString();
+  const b = document.getElementById("modeBadge");
+  b.textContent = "● LIVE — refreshed from testnet RPC";
+  b.className = "badge live";
+  document.getElementById("verifyNote").textContent =
+    "Live data refreshed from https://testnet.hsk.xyz just now (read-only eth_call, no wallet). " +
+    "Snapshot it falls back to was verified on-chain at block 36302518, 27 Nov 2026 ~22:05 WIB.";
+}
+refresh().catch(() => { /* keep verified snapshot */ });
+</script>
+</body>
+</html>

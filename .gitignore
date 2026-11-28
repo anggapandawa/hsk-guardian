@@ -1,0 +1,9 @@
+.env
+.env.*
+node_modules/
+out/
+cache/
+artifacts/
+*.log
+.wallet-new.txt
+broadcast/
