@@ -13,7 +13,7 @@
 - [x] Dashboard shows live vault state — `app/index.html`: vault 1,069, 0.0092007 WHSK + 359 USDT, guardrails, 4 trades + guardrail block, live refresh via read-only eth_call (verified vs block 36302518, 27 Nov ~22:05 WIB)
 - [x] Demo script written (≤3 min, target ~2:30) — `docs/DEMO_SCRIPT.md`, follows AutoSaver format; recording still needs aa (screen + voiceover)
 - [x] README complete — rewritten with live status, architecture, contract table, live evidence, run instructions
-- [ ] Repo public on GitHub: ___ (local git commit `92c8ca5` + new commits pending; push blocked on SSH/remote — see parent; GitHub username `anggapandawa` created, token 'Muse Push' needed for HTTPS push)
+- [x] Repo public on GitHub: https://github.com/anggapandawa/hsk-guardian (public, pushed 28 Nov 2026)
 - [ ] Demo video recorded (≤3 min): ___ (script ready in `docs/DEMO_SCRIPT.md`; needs aa to record)
 
 ## Build progress (27 Nov evening)
